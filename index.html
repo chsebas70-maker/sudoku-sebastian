@@ -1,196 +1,323 @@
-import tkinter as tk
-from tkinter import messagebox
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SEBASTIÁN CARRASCO HERNANDEZ</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
 
-# Tablero inicial extraído de la imagen (0 representa celda vacía)
-SUDOKU_INICIAL = [
-    [9, 8, 5, 4, 0, 1, 0, 0, 0],
-    [0, 0, 0, 0, 3, 0, 0, 0, 0],
-    [1, 0, 6, 0, 0, 0, 0, 0, 0],
-    [0, 0, 0, 5, 0, 0, 0, 0, 0],
-    [4, 0, 2, 0, 0, 9, 0, 0, 3],
-    [0, 9, 0, 0, 6, 3, 4, 0, 0],
-    [0, 6, 0, 0, 1, 0, 0, 0, 0],
-    [0, 0, 0, 3, 0, 6, 0, 0, 5],
-    [2, 0, 0, 0, 8, 0, 0, 1, 0],
-]
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      color: #f8fafc;
+      padding: 20px;
+    }
 
+    header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
 
-def es_valido(tablero, fila, col, num):
-    """Verifica si es válido colocar 'num' en (fila, col)."""
-    # Revisar fila
-    if num in tablero[fila]:
-        return False
+    h1 {
+      font-size: 1.8rem;
+      letter-spacing: 1.5px;
+      color: #38bdf8;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
 
-    # Revisar columna
-    for f in range(9):
-        if tablero[f][col] == num:
-            return False
+    p.subtitulo {
+      color: #94a3b8;
+      font-size: 0.95rem;
+    }
 
-    # Revisar subcuadrícula 3x3
-    inicio_fila = (fila // 3) * 3
-    inicio_col = (col // 3) * 3
-    for f in range(inicio_fila, inicio_fila + 3):
-        for c in range(inicio_col, inicio_col + 3):
-            if tablero[f][c] == num:
-                return False
+    .contenedor-sudoku {
+      background-color: #1e293b;
+      padding: 16px;
+      border-radius: 12px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+      border: 1px solid #334155;
+    }
 
-    return True
+    table {
+      border-collapse: collapse;
+      border: 3px solid #38bdf8;
+      background-color: #ffffff;
+    }
 
+    td {
+      width: 46px;
+      height: 46px;
+      border: 1px solid #cbd5e1;
+      text-align: center;
+      padding: 0;
+    }
 
-def resolver_sudoku(tablero):
-    """Resuelve el sudoku mediante backtracking."""
-    for fila in range(9):
-        for col in range(9):
-            if tablero[fila][col] == 0:
-                for num in range(1, 10):
-                    if es_valido(tablero, fila, col, num):
-                        tablero[fila][col] = num
-                        if resolver_sudoku(tablero):
-                            return True
-                        tablero[fila][col] = 0
-                return False
-    return True
+    td:nth-child(3),
+    td:nth-child(6) {
+      border-right: 3px solid #38bdf8;
+    }
 
+    tr:nth-child(3) td,
+    tr:nth-child(6) td {
+      border-bottom: 3px solid #38bdf8;
+    }
 
-class SudokuGUI:
-    def __init__(self, root, tablero_inicial):
-        self.root = root
-        self.root.title("Resolvedor de Sudoku")
-        self.root.resizable(False, False)
-        self.tablero_inicial = [fila[:] for fila in tablero_inicial]
-        self.celdas = [[None for _ in range(9)] for _ in range(9)]
+    input {
+      width: 100%;
+      height: 100%;
+      border: none;
+      text-align: center;
+      font-size: 1.35rem;
+      font-weight: bold;
+      outline: none;
+      background-color: #ffffff;
+      color: #0284c7;
+    }
 
-        self._construir_interfaz()
-        self.cargar_tablero(self.tablero_inicial)
+    input:focus {
+      background-color: #e0f2fe;
+    }
 
-    def _construir_interfaz(self):
-        marco_principal = tk.Frame(self.root, bg="#2c3e50", padx=12, pady=12)
-        marco_principal.pack()
+    input.fija {
+      background-color: #e2e8f0;
+      color: #0f172a;
+      cursor: not-allowed;
+    }
 
-        marco_tablero = tk.Frame(marco_principal, bg="#2c3e50")
-        marco_tablero.pack()
+    input.resuelta {
+      background-color: #dcfce7;
+      color: #15803d;
+    }
 
-        for f in range(9):
-            for c in range(9):
-                # Márgenes más amplios para separar los bloques 3x3
-                pad_top = 4 if f % 3 == 0 and f != 0 else 1
-                pad_left = 4 if c % 3 == 0 and c != 0 else 1
+    .controles {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 20px;
+    }
 
-                frame_celda = tk.Frame(
-                    marco_tablero,
-                    bg="#34495e",
-                    padx=pad_left,
-                    pady=pad_top,
-                )
-                frame_celda.grid(row=f, column=c)
+    button {
+      padding: 10px 20px;
+      font-size: 1rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: transform 0.1s ease, background-color 0.2s ease;
+    }
 
-                entrada = tk.Entry(
-                    frame_celda,
-                    width=2,
-                    font=("Arial", 20, "bold"),
-                    justify="center",
-                    bd=0,
-                    relief="flat",
-                    bg="#ffffff",
-                    fg="#1a252f",
-                )
-                entrada.pack(ipady=6, ipadx=6)
-                self.celdas[f][c] = entrada
+    button:active {
+      transform: scale(0.97);
+    }
 
-        marco_botones = tk.Frame(marco_principal, bg="#2c3e50", pady=12)
-        marco_botones.pack()
+    #btn-resolver {
+      background-color: #10b981;
+      color: #ffffff;
+    }
 
-        btn_resolver = tk.Button(
-            marco_botones,
-            text="Resolver Sudoku",
-            font=("Arial", 12, "bold"),
-            bg="#27ae60",
-            fg="white",
-            activebackground="#219150",
-            activeforeground="white",
-            padx=14,
-            pady=6,
-            cursor="hand2",
-            command=self.accion_resolver,
-        )
-        btn_resolver.pack(side="left", padx=6)
+    #btn-resolver:hover {
+      background-color: #059669;
+    }
 
-        btn_reiniciar = tk.Button(
-            marco_botones,
-            text="Reiniciar",
-            font=("Arial", 12, "bold"),
-            bg="#e67e22",
-            fg="white",
-            activebackground="#ca6f1e",
-            activeforeground="white",
-            padx=14,
-            pady=6,
-            cursor="hand2",
-            command=lambda: self.cargar_tablero(self.tablero_inicial),
-        )
-        btn_reiniciar.pack(side="left", padx=6)
+    #btn-reiniciar {
+      background-color: #f59e0b;
+      color: #ffffff;
+    }
 
-    def cargar_tablero(self, tablero):
-        for f in range(9):
-            for c in range(9):
-                celda = self.celdas[f][c]
-                celda.config(state="normal")
-                celda.delete(0, tk.END)
-                val = tablero[f][c]
-                if val != 0:
-                    celda.insert(0, str(val))
-                    celda.config(bg="#ecf0f1", fg="#1a252f", state="readonly")
-                else:
-                    celda.config(bg="#ffffff", fg="#2980b9")
+    #btn-reiniciar:hover {
+      background-color: #d97706;
+    }
 
-    def accion_resolver(self):
-        tablero_actual = [[0 for _ in range(9)] for _ in range(9)]
+    #mensaje {
+      margin-top: 14px;
+      text-align: center;
+      font-size: 0.95rem;
+      min-height: 22px;
+      color: #fbbf24;
+    }
 
-        for f in range(9):
-            for c in range(9):
-                texto = self.celdas[f][c].get().strip()
-                if texto == "":
-                    tablero_actual[f][c] = 0
-                elif texto.isdigit() and 1 <= int(texto) <= 9:
-                    tablero_actual[f][c] = int(texto)
-                else:
-                    messagebox.showerror(
-                        "Valor inválido",
-                        f"Ingresa solo números del 1 al 9 en la fila {f+1}, columna {c+1}.",
-                    )
-                    return
+    @media (max-width: 480px) {
+      td {
+        width: 36px;
+        height: 36px;
+      }
+      input {
+        font-size: 1.1rem;
+      }
+      h1 {
+        font-size: 1.35rem;
+      }
+    }
+  </style>
+</head>
+<body>
 
-        # Validar que los números ya puestos no entren en conflicto
-        for f in range(9):
-            for c in range(9):
-                val = tablero_actual[f][c]
-                if val != 0:
-                    tablero_actual[f][c] = 0
-                    if not es_valido(tablero_actual, f, c, val):
-                        messagebox.showerror(
-                            "Tablero inválido",
-                            f"El número {val} en la fila {f+1}, columna {c+1} genera un conflicto.",
-                        )
-                        return
-                    tablero_actual[f][c] = val
+  <header>
+    <h1>SEBASTIÁN CARRASCO HERNANDEZ</h1>
+    <p class="subtitulo">Resolvedor de Sudoku interactivo</p>
+  </header>
 
-        if resolver_sudoku(tablero_actual):
-            for f in range(9):
-                for c in range(9):
-                    celda = self.celdas[f][c]
-                    era_inicial = self.tablero_inicial[f][c] != 0
-                    celda.config(state="normal")
-                    celda.delete(0, tk.END)
-                    celda.insert(0, str(tablero_actual[f][c]))
-                    if era_inicial:
-                        celda.config(bg="#ecf0f1", fg="#1a252f", state="readonly")
-                    else:
-                        celda.config(bg="#eafaf1", fg="#1e8449")
-        else:
-            messagebox.showwarning("Sin solución", "Este sudoku no tiene solución válida.")
+  <main class="contenedor-sudoku">
+    <table id="tablero"></table>
 
+    <div class="controles">
+      <button id="btn-resolver">Resolver Sudoku</button>
+      <button id="btn-reiniciar">Reiniciar</button>
+    </div>
 
-if __name__ == "__main__":
-    ventana = tk.Tk()
-    app = SudokuGUI(ventana, SUDOKU_INICIAL)
-    ventana.mainloop()
+    <div id="mensaje"></div>
+  </main>
+
+  <script>
+    const SUDOKU_INICIAL = [
+      [9, 8, 5, 4, 0, 1, 0, 0, 0],
+      [0, 0, 0, 0, 3, 0, 0, 0, 0],
+      [1, 0, 6, 0, 0, 0, 0, 0, 0],
+      [0, 0, 0, 5, 0, 0, 0, 0, 0],
+      [4, 0, 2, 0, 0, 9, 0, 0, 3],
+      [0, 9, 0, 0, 6, 3, 4, 0, 0],
+      [0, 6, 0, 0, 1, 0, 0, 0, 0],
+      [0, 0, 0, 3, 0, 6, 0, 0, 5],
+      [2, 0, 0, 0, 8, 0, 0, 1, 0],
+    ];
+
+    const tabla = document.getElementById("tablero");
+    const mensaje = document.getElementById("mensaje");
+    const inputs = Array.from({ length: 9 }, () => Array(9).fill(null));
+
+    function crearTablero() {
+      tabla.innerHTML = "";
+      for (let f = 0; f < 9; f++) {
+        const tr = document.createElement("tr");
+        for (let c = 0; c < 9; c++) {
+          const td = document.createElement("td");
+          const input = document.createElement("input");
+          input.type = "text";
+          input.maxLength = 1;
+
+          input.addEventListener("input", () => {
+            input.value = input.value.replace(/[^1-9]/g, "");
+          });
+
+          td.appendChild(input);
+          tr.appendChild(td);
+          inputs[f][c] = input;
+        }
+        tabla.appendChild(tr);
+      }
+    }
+
+    function cargarInicial() {
+      mensaje.textContent = "";
+      for (let f = 0; f < 9; f++) {
+        for (let c = 0; c < 9; c++) {
+          const val = SUDOKU_INICIAL[f][c];
+          const celda = inputs[f][c];
+          celda.className = "";
+          if (val !== 0) {
+            celda.value = val;
+            celda.readOnly = true;
+            celda.classList.add("fija");
+          } else {
+            celda.value = "";
+            celda.readOnly = false;
+          }
+        }
+      }
+    }
+
+    function esValido(tablero, fila, col, num) {
+      for (let i = 0; i < 9; i++) {
+        if (tablero[fila][i] === num) return false;
+        if (tablero[i][col] === num) return false;
+      }
+
+      const inicioFila = Math.floor(fila / 3) * 3;
+      const inicioCol = Math.floor(col / 3) * 3;
+      for (let f = inicioFila; f < inicioFila + 3; f++) {
+        for (let c = inicioCol; c < inicioCol + 3; c++) {
+          if (tablero[f][c] === num) return false;
+        }
+      }
+      return true;
+    }
+
+    function resolverBacktracking(tablero) {
+      for (let f = 0; f < 9; f++) {
+        for (let c = 0; c < 9; c++) {
+          if (tablero[f][c] === 0) {
+            for (let num = 1; num <= 9; num++) {
+              if (esValido(tablero, f, c, num)) {
+                tablero[f][c] = num;
+                if (resolverBacktracking(tablero)) return true;
+                tablero[f][c] = 0;
+              }
+            }
+            return false;
+          }
+        }
+      }
+      return true;
+    }
+
+    document.getElementById("btn-resolver").addEventListener("click", () => {
+      mensaje.textContent = "";
+      const tableroActual = Array.from({ length: 9 }, () => Array(9).fill(0));
+
+      for (let f = 0; f < 9; f++) {
+        for (let c = 0; c < 9; c++) {
+          const texto = inputs[f][c].value.trim();
+          tableroActual[f][c] = texto ? parseInt(texto, 10) : 0;
+        }
+      }
+
+      for (let f = 0; f < 9; f++) {
+        for (let c = 0; c < 9; c++) {
+          const val = tableroActual[f][c];
+          if (val !== 0) {
+            tableroActual[f][c] = 0;
+            if (!esValido(tableroActual, f, c, val)) {
+              mensaje.textContent = `Conflicto detectado con el número ${val} en fila ${f + 1}, columna ${c + 1}.`;
+              return;
+            }
+            tableroActual[f][c] = val;
+          }
+        }
+      }
+
+      if (resolverBacktracking(tableroActual)) {
+        for (let f = 0; f < 9; f++) {
+          for (let c = 0; c < 9; c++) {
+            const celda = inputs[f][c];
+            celda.value = tableroActual[f][c];
+            if (SUDOKU_INICIAL[f][c] === 0) {
+              celda.classList.add("resuelta");
+            }
+          }
+        }
+        mensaje.style.color = "#34d399";
+        mensaje.textContent = "¡Sudoku resuelto correctamente!";
+      } else {
+        mensaje.style.color = "#f87171";
+        mensaje.textContent = "Este sudoku no tiene solución válida.";
+      }
+    });
+
+    document.getElementById("btn-reiniciar").addEventListener("click", cargarInicial);
+
+    crearTablero();
+    cargarInicial();
+  </script>
+</body>
+</html>
