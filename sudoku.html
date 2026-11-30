@@ -1,0 +1,196 @@
+import tkinter as tk
+from tkinter import messagebox
+
+# Tablero inicial extraído de la imagen (0 representa celda vacía)
+SUDOKU_INICIAL = [
+    [9, 8, 5, 4, 0, 1, 0, 0, 0],
+    [0, 0, 0, 0, 3, 0, 0, 0, 0],
+    [1, 0, 6, 0, 0, 0, 0, 0, 0],
+    [0, 0, 0, 5, 0, 0, 0, 0, 0],
+    [4, 0, 2, 0, 0, 9, 0, 0, 3],
+    [0, 9, 0, 0, 6, 3, 4, 0, 0],
+    [0, 6, 0, 0, 1, 0, 0, 0, 0],
+    [0, 0, 0, 3, 0, 6, 0, 0, 5],
+    [2, 0, 0, 0, 8, 0, 0, 1, 0],
+]
+
+
+def es_valido(tablero, fila, col, num):
+    """Verifica si es válido colocar 'num' en (fila, col)."""
+    # Revisar fila
+    if num in tablero[fila]:
+        return False
+
+    # Revisar columna
+    for f in range(9):
+        if tablero[f][col] == num:
+            return False
+
+    # Revisar subcuadrícula 3x3
+    inicio_fila = (fila // 3) * 3
+    inicio_col = (col // 3) * 3
+    for f in range(inicio_fila, inicio_fila + 3):
+        for c in range(inicio_col, inicio_col + 3):
+            if tablero[f][c] == num:
+                return False
+
+    return True
+
+
+def resolver_sudoku(tablero):
+    """Resuelve el sudoku mediante backtracking."""
+    for fila in range(9):
+        for col in range(9):
+            if tablero[fila][col] == 0:
+                for num in range(1, 10):
+                    if es_valido(tablero, fila, col, num):
+                        tablero[fila][col] = num
+                        if resolver_sudoku(tablero):
+                            return True
+                        tablero[fila][col] = 0
+                return False
+    return True
+
+
+class SudokuGUI:
+    def __init__(self, root, tablero_inicial):
+        self.root = root
+        self.root.title("Resolvedor de Sudoku")
+        self.root.resizable(False, False)
+        self.tablero_inicial = [fila[:] for fila in tablero_inicial]
+        self.celdas = [[None for _ in range(9)] for _ in range(9)]
+
+        self._construir_interfaz()
+        self.cargar_tablero(self.tablero_inicial)
+
+    def _construir_interfaz(self):
+        marco_principal = tk.Frame(self.root, bg="#2c3e50", padx=12, pady=12)
+        marco_principal.pack()
+
+        marco_tablero = tk.Frame(marco_principal, bg="#2c3e50")
+        marco_tablero.pack()
+
+        for f in range(9):
+            for c in range(9):
+                # Márgenes más amplios para separar los bloques 3x3
+                pad_top = 4 if f % 3 == 0 and f != 0 else 1
+                pad_left = 4 if c % 3 == 0 and c != 0 else 1
+
+                frame_celda = tk.Frame(
+                    marco_tablero,
+                    bg="#34495e",
+                    padx=pad_left,
+                    pady=pad_top,
+                )
+                frame_celda.grid(row=f, column=c)
+
+                entrada = tk.Entry(
+                    frame_celda,
+                    width=2,
+                    font=("Arial", 20, "bold"),
+                    justify="center",
+                    bd=0,
+                    relief="flat",
+                    bg="#ffffff",
+                    fg="#1a252f",
+                )
+                entrada.pack(ipady=6, ipadx=6)
+                self.celdas[f][c] = entrada
+
+        marco_botones = tk.Frame(marco_principal, bg="#2c3e50", pady=12)
+        marco_botones.pack()
+
+        btn_resolver = tk.Button(
+            marco_botones,
+            text="Resolver Sudoku",
+            font=("Arial", 12, "bold"),
+            bg="#27ae60",
+            fg="white",
+            activebackground="#219150",
+            activeforeground="white",
+            padx=14,
+            pady=6,
+            cursor="hand2",
+            command=self.accion_resolver,
+        )
+        btn_resolver.pack(side="left", padx=6)
+
+        btn_reiniciar = tk.Button(
+            marco_botones,
+            text="Reiniciar",
+            font=("Arial", 12, "bold"),
+            bg="#e67e22",
+            fg="white",
+            activebackground="#ca6f1e",
+            activeforeground="white",
+            padx=14,
+            pady=6,
+            cursor="hand2",
+            command=lambda: self.cargar_tablero(self.tablero_inicial),
+        )
+        btn_reiniciar.pack(side="left", padx=6)
+
+    def cargar_tablero(self, tablero):
+        for f in range(9):
+            for c in range(9):
+                celda = self.celdas[f][c]
+                celda.config(state="normal")
+                celda.delete(0, tk.END)
+                val = tablero[f][c]
+                if val != 0:
+                    celda.insert(0, str(val))
+                    celda.config(bg="#ecf0f1", fg="#1a252f", state="readonly")
+                else:
+                    celda.config(bg="#ffffff", fg="#2980b9")
+
+    def accion_resolver(self):
+        tablero_actual = [[0 for _ in range(9)] for _ in range(9)]
+
+        for f in range(9):
+            for c in range(9):
+                texto = self.celdas[f][c].get().strip()
+                if texto == "":
+                    tablero_actual[f][c] = 0
+                elif texto.isdigit() and 1 <= int(texto) <= 9:
+                    tablero_actual[f][c] = int(texto)
+                else:
+                    messagebox.showerror(
+                        "Valor inválido",
+                        f"Ingresa solo números del 1 al 9 en la fila {f+1}, columna {c+1}.",
+                    )
+                    return
+
+        # Validar que los números ya puestos no entren en conflicto
+        for f in range(9):
+            for c in range(9):
+                val = tablero_actual[f][c]
+                if val != 0:
+                    tablero_actual[f][c] = 0
+                    if not es_valido(tablero_actual, f, c, val):
+                        messagebox.showerror(
+                            "Tablero inválido",
+                            f"El número {val} en la fila {f+1}, columna {c+1} genera un conflicto.",
+                        )
+                        return
+                    tablero_actual[f][c] = val
+
+        if resolver_sudoku(tablero_actual):
+            for f in range(9):
+                for c in range(9):
+                    celda = self.celdas[f][c]
+                    era_inicial = self.tablero_inicial[f][c] != 0
+                    celda.config(state="normal")
+                    celda.delete(0, tk.END)
+                    celda.insert(0, str(tablero_actual[f][c]))
+                    if era_inicial:
+                        celda.config(bg="#ecf0f1", fg="#1a252f", state="readonly")
+                    else:
+                        celda.config(bg="#eafaf1", fg="#1e8449")
+        else:
+            messagebox.showwarning("Sin solución", "Este sudoku no tiene solución válida.")
+
+
+if __name__ == "__main__":
+    ventana = tk.Tk()
+    app = SudokuGUI(ventana, SUDOKU_INICIAL)
+    ventana.mainloop()
